@@ -36,6 +36,60 @@ def parse_workflow_mode(raw: str | None = None) -> int:
     return 0 if not text.isdigit() else min(max(int(text), 0), 2)
 
 
+_SCORE_PREFIX_RE = re.compile(r"^\[([A-Z0-9]+)\|(\d{1,3})\]\s*(.*)$")
+
+
+def filter_clean_proxies(proxies: list[dict]) -> list[dict]:
+    min_score_raw = utils.trim(os.environ.get("MIN_TRUST_SCORE", "0"))
+    max_proxies_raw = utils.trim(os.environ.get("MAX_PROXIES", "0"))
+    require_residential = utils.env_bool("REQUIRE_RESIDENTIAL", False)
+
+    min_score = int(min_score_raw) if min_score_raw.isdigit() else 0
+    max_proxies = int(max_proxies_raw) if max_proxies_raw.isdigit() else 0
+    if min_score <= 0 and max_proxies <= 0 and not require_residential:
+        return proxies
+
+    scored: list[tuple[int, int, int, dict]] = []
+    residential_fallback: list[dict] = []
+    for proxy in proxies:
+        if not isinstance(proxy, dict):
+            continue
+        name = str(proxy.get("name", ""))
+        is_home = 1 if "家宽" in name else 0
+        is_biz = 1 if "商宽" in name else 0
+        if is_home or is_biz:
+            residential_fallback.append(proxy)
+
+        if require_residential and not is_home:
+            continue
+
+        match = _SCORE_PREFIX_RE.match(name)
+        score = int(match.group(2)) if match else -1
+        if min_score > 0 and score < min_score:
+            continue
+
+        scored.append((is_home, is_biz, score, proxy))
+
+    if not scored:
+        logger.warning(
+            f"[CleanFilter] 0 proxies matched (min_score={min_score}, require_residential={require_residential}), "
+            f"fallback to residential/business count={len(residential_fallback)}"
+        )
+        selected = residential_fallback
+    else:
+        scored.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
+        selected = [item[3] for item in scored]
+
+    if max_proxies > 0:
+        selected = selected[:max_proxies]
+
+    logger.info(
+        f"[CleanFilter] filtered {len(proxies)} -> {len(selected)} proxies "
+        f"(min_score={min_score}, max_proxies={max_proxies}, require_residential={require_residential})"
+    )
+    return selected
+
+
 def load_configs(
     url: str,
     only_check: bool = False,
@@ -256,6 +310,11 @@ def aggregate(args: argparse.Namespace) -> None:
                 digits=max(1, group.regularize.digits),
                 score=group.regularize.score,
             )
+
+        nochecks = filter_clean_proxies(nochecks)
+        if not nochecks:
+            logger.warning(f"skip push for group [{k}] because no proxy passed clean filter")
+            continue
 
         source_file, data = "config.yaml", {"proxies": nochecks}
         filepath = os.path.join(PATH, "subconverter", source_file)
