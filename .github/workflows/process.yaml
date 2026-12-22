@@ -26,9 +26,9 @@ env:
   # include special protocols, such as vless, hysteria2 and hysteria
   ENABLE_SPECIAL_PROTOCOLS: ${{ vars.ENABLE_SPECIAL_PROTOCOLS }}
 
-  # clean IP filter (trust score 0-100, higher is cleaner)
-  MIN_TRUST_SCORE: ${{ vars.MIN_TRUST_SCORE || '60' }}
-  MAX_PROXIES: ${{ vars.MAX_PROXIES || '80' }}
+  # clean IP filter (trust score 0-100 via ippure = 100 - fraudScore, higher is cleaner)
+  MIN_TRUST_SCORE: ${{ vars.MIN_TRUST_SCORE || '65' }}
+  MAX_PROXIES: ${{ vars.MAX_PROXIES || '50' }}
   REQUIRE_RESIDENTIAL: ${{ vars.REQUIRE_RESIDENTIAL || 'false' }}
 
 jobs:
@@ -61,7 +61,7 @@ jobs:
           fi
 
       - name: Process
-        run: python -u subscribe/process.py --overwrite -n 128 -t 3500
+        run: python -u subscribe/process.py --overwrite -n 128 -t 3500 -u https://www.youtube.com/generate_204
 
       - name: Timestamp
         run: date
