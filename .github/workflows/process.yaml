@@ -1,8 +1,7 @@
 name: Process
 on:
   schedule:
-    - cron: "05 03 * * *"
-    - cron: "05 11 * * *"
+    - cron: "05 */6 * * *"
   workflow_dispatch:
 
 env:
@@ -48,7 +47,7 @@ jobs:
         run: pip3 install -r requirements.txt
 
       - name: Process
-        run: python -u subscribe/process.py --overwrite
+        run: python -u subscribe/process.py --overwrite -n 128 -t 3500
 
       - name: Timestamp
         run: date
