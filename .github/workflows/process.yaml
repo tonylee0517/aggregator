@@ -8,7 +8,7 @@ env:
   # time zone
   TZ: Asia/Shanghai
 
-  # network proxy aggregate config
+  # network proxy aggregate config (URL or local path)
   SUBSCRIBE_CONF: ${{ secrets.SUBSCRIBE_CONF }}
 
   # token
@@ -23,7 +23,7 @@ env:
   # workflow mode
   WORKFLOW_MODE: ${{ vars.WORKFLOW_MODE }}
 
-  # include spwcial protocols, such vless hysteria2 and hysteria
+  # include special protocols, such as vless, hysteria2 and hysteria
   ENABLE_SPECIAL_PROTOCOLS: ${{ vars.ENABLE_SPECIAL_PROTOCOLS }}
 
 jobs:
@@ -45,6 +45,15 @@ jobs:
 
       - name: Install
         run: pip3 install -r requirements.txt
+
+      - name: Prepare Config
+        env:
+          SUBSCRIBE_CONF_JSON: ${{ secrets.SUBSCRIBE_CONF_JSON }}
+        run: |
+          if [ -n "$SUBSCRIBE_CONF_JSON" ]; then
+            printf '%s' "$SUBSCRIBE_CONF_JSON" > /tmp/aggregator-config.json
+            echo "SUBSCRIBE_CONF=/tmp/aggregator-config.json" >> "$GITHUB_ENV"
+          fi
 
       - name: Process
         run: python -u subscribe/process.py --overwrite -n 128 -t 3500
