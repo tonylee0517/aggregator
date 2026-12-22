@@ -26,6 +26,11 @@ env:
   # include special protocols, such as vless, hysteria2 and hysteria
   ENABLE_SPECIAL_PROTOCOLS: ${{ vars.ENABLE_SPECIAL_PROTOCOLS }}
 
+  # clean IP filter (trust score 0-100, higher is cleaner)
+  MIN_TRUST_SCORE: ${{ vars.MIN_TRUST_SCORE || '60' }}
+  MAX_PROXIES: ${{ vars.MAX_PROXIES || '80' }}
+  REQUIRE_RESIDENTIAL: ${{ vars.REQUIRE_RESIDENTIAL || 'false' }}
+
 jobs:
   process:
     runs-on: ubuntu-latest
