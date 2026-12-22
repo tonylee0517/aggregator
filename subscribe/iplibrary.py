@@ -505,7 +505,7 @@ class IPApiLibrary(IPLibrary):
         )
 
 
-PROVIDERS_ORDER = ["ipnetcoffee", "meowvps", "ippure", "ip2location", "ipinfo"]
+PROVIDERS_ORDER = ["ippure", "ip2location", "ipnetcoffee", "ipinfo"]
 
 LIBRARIES = {
     "ipnetcoffee": IPNetCoffeeLibrary,
@@ -524,7 +524,7 @@ def get_providers(preferred: str) -> list[str]:
         if library != "":
             logger.warning(f"IP library {library} is not be supported")
 
-        library = "ipnetcoffee"
+        library = "ippure"
 
     return [library] + [item for item in PROVIDERS_ORDER if item != library]
 
@@ -532,7 +532,7 @@ def get_providers(preferred: str) -> list[str]:
 def create_library(name: str, api_key: str = "") -> IPLibrary:
     key = utils.trim(name).lower()
     if key not in LIBRARIES:
-        key = "ipnetcoffee"
+        key = "ippure"
 
     cls = LIBRARIES[key]
     if cls is IPApiLibrary:
